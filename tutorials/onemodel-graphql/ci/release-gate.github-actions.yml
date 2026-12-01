@@ -1,0 +1,47 @@
+# Example GitHub Actions job: gate a deploy on OneModel evidence.
+# Copy to .github/workflows/ in your own repository and adjust the inputs.
+# (It lives here as an example and does not run in this repo.)
+# It assumes this tutorial folder sits at tutorials/onemodel-graphql/ in the checkout;
+# change the script path if you copy python/ somewhere else.
+name: Release gate (OneModel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: AppTrust application key
+        required: true
+      version:
+        description: Application version
+        required: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # No dependencies to install: the client is standard-library only.
+      - name: Check evidence before deploy
+        env:
+          JF_URL: ${{ vars.JF_URL }}                    # e.g. https://mycompany.jfrog.io
+          JF_ACCESS_TOKEN: ${{ secrets.JF_ACCESS_TOKEN }} # read-only token, audience *@*
+          # Prefer short-lived tokens? Exchange a GitHub OIDC token with
+          # jfrog/setup-jfrog-cli and pass the token it outputs here instead.
+        run: |
+          python3 tutorials/onemodel-graphql/python/release_gate.py \
+            --app "${{ inputs.app }}" \
+            --version "${{ inputs.version }}" \
+            --require slsa-provenance \
+            --require test-results \
+            --stage QA
+
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Evidence checks passed - deploy ${{ inputs.app }} ${{ inputs.version }}"

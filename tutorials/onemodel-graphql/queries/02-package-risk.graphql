@@ -1,0 +1,30 @@
+# "Should I take this dependency?" - one call returns the public package's
+# known vulnerabilities, license, OpenSSF Scorecard and end-of-life status.
+# Domain: publicPackages (JFrog Catalog)
+query ($type: PackageType!, $name: String!, $version: String!) {
+  publicPackages {
+    getPackageVersion(type: $type, name: $name, version: $version) {
+      version
+      publishedAt
+      isLatest
+      publicPackage { name latestVersion { version } }
+      securityInfo {
+        vulnerabilitiesConnection(first: 50) {
+          edges {
+            node {
+              name
+              severity
+              cvss { preferredBaseScore }
+              knownExploit { addedAt }
+            }
+          }
+        }
+      }
+      legalInfo { licenseInfo { expression } }
+      operationalInfo {
+        openSsf { aggregatedScore }
+        endOfLife { isEndOfLife endOfLifeAt }
+      }
+    }
+  }
+}

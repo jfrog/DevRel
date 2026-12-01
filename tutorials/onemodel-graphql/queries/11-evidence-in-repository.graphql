@@ -1,0 +1,25 @@
+# Evidence attached to artifacts in a repository (optionally narrowed by path/name).
+# Domain: evidence
+query ($repositoryKey: String!, $path: String, $name: String, $first: Int = 50, $after: Cursor) {
+  evidence {
+    searchEvidence(
+      first: $first
+      after: $after
+      where: { hasSubjectWith: { repositoryKey: $repositoryKey, path: $path, name: $name } }
+    ) {
+      totalCount
+      pageInfo { hasNextPage endCursor }
+      edges {
+        node {
+          predicateSlug
+          predicateType
+          verified
+          createdBy
+          createdAt
+          downloadPath
+          subject { fullPath }
+        }
+      }
+    }
+  }
+}

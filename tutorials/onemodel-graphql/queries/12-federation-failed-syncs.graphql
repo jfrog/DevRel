@@ -1,0 +1,21 @@
+# Platform Federation health: entities of one type that failed to sync across sites.
+# entityType: users | groups | roles | permissions | tokens | projects | environments | ...
+# Enterprise+ only. Send to the Federation's Main Site with an admin-scoped token.
+# Domain: grid (Platform Federation)
+query ($topologyKey: ID!, $entityType: GridEntityTypeKey!, $first: Int = 100) {
+  grid {
+    searchMonitoringEntities(
+      where: { topologyKey: $topologyKey, entityType: $entityType, status: FAILED }
+      first: $first
+    ) {
+      edges {
+        node {
+          entityType
+          entityId
+          status
+          targets { sourceSiteName targetSiteName status statusDescription modifiedAt }
+        }
+      }
+    }
+  }
+}

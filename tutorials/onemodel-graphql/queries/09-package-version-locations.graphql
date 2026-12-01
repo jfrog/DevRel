@@ -1,0 +1,24 @@
+# "Do we store it, and where?" - versions of a stored package with the
+# repositories that hold them. Filter with versionIn to check specific versions.
+# Domain: storedPackages (Artifactory metadata)
+query ($name: String!, $type: String!, $versions: [String!], $first: Int = 20) {
+  storedPackages {
+    searchPackageVersions(
+      first: $first
+      where: { hasPackageWith: [{ name: $name, type: $type }], versionIn: $versions }
+      orderBy: { field: VERSION, direction: DESC }
+    ) {
+      pageInfo { hasNextPage endCursor }
+      edges {
+        node {
+          version
+          modifiedAt
+          package { name type }
+          locationsConnection(first: 10) {
+            edges { node { repositoryKey repositoryType leadArtifactPath leadArtifactSha256 } }
+          }
+        }
+      }
+    }
+  }
+}

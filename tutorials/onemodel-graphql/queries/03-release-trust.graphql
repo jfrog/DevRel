@@ -1,0 +1,34 @@
+# "Is this release trusted?" - one query crosses AppTrust, Artifactory and Evidence:
+# application -> version -> what it ships -> evidence attached to it.
+# Domains: applications + evidence (federated)
+query ($applicationKey: String!, $version: String!) {
+  applications {
+    getApplicationVersion(applicationKey: $applicationKey, version: $version) {
+      version
+      status
+      releaseStatus
+      currentStageName
+      createdBy
+      createdAt
+      application { key displayName criticality owners { name type } }
+      promotionsConnection(first: 10) {
+        edges { node { sourceStageName targetStageName status createdBy createdAt } }
+      }
+      releasables {
+        releasablesCount
+        artifactsCount
+        releasablesConnection(first: 25) {
+          edges { node { name version packageType releasableType sha256 } }
+        }
+      }
+      evidenceSubject {
+        evidenceConnection(first: 25) {
+          totalCount
+          edges {
+            node { predicateSlug predicateType verified stageName createdBy createdAt }
+          }
+        }
+      }
+    }
+  }
+}

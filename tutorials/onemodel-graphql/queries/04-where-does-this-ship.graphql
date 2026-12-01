@@ -1,0 +1,21 @@
+# Incident response: "Which application versions contain this exact file?"
+# Scope by projectKey (or swap to applicationKey). sha256, filePath, or both.
+# Domain: applications (AppTrust)
+query ($projectKey: String!, $sha256: Sha256!, $first: Int = 20) {
+  applications {
+    searchApplicationVersions(
+      first: $first
+      where: { projectKey: $projectKey, hasArtifactWith: { sha256: $sha256 } }
+    ) {
+      pageInfo { hasNextPage endCursor }
+      edges {
+        node {
+          version
+          releaseStatus
+          currentStageName
+          application { key displayName criticality }
+        }
+      }
+    }
+  }
+}

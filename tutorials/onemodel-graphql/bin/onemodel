@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# onemodel - run a JFrog OneModel GraphQL query from the command line.
+#
+# Usage:
+#   bin/onemodel <query.graphql | -> [variables.json | '<inline JSON>']
+#
+# Examples:
+#   bin/onemodel queries/00-schema-root.graphql
+#   bin/onemodel queries/02-package-risk.graphql variables/02-package-risk.json
+#   bin/onemodel queries/01-my-applications.graphql '{"owner":"alice"}'
+#   echo '{ storedPackages { searchPackages(first: 3, where: {}) { edges { node { name } } } } }' | bin/onemodel -
+#
+# Needs: curl, jq. Reads JF_URL and JF_ACCESS_TOKEN from the environment or ./.env.
+# Prints .data as JSON. GraphQL errors arrive with HTTP 200, so they are printed
+# to stderr and the exit code is 1.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -f "$here/.env" ]]; then
+  while IFS='=' read -r key value; do
+    [[ -z "$key" || "$key" == \#* ]] && continue
+    [[ -z "${!key:-}" ]] && export "$key=$value"
+  done < "$here/.env"
+fi
+
+: "${JF_URL:?Set JF_URL (e.g. https://mycompany.jfrog.io) in the environment or .env}"
+: "${JF_ACCESS_TOKEN:?Set JF_ACCESS_TOKEN in the environment or .env}"
+
+if [[ $# -lt 1 ]]; then
+  sed -n '2,16p' "$0"; exit 2
+fi
+
+query_src="$1"
+vars_src="${2:-}"
+[[ -z "$vars_src" ]] && vars_src='{}'
+
+if [[ "$query_src" == "-" ]]; then query="$(cat)"; else query="$(cat "$query_src")"; fi
+if [[ -f "$vars_src" ]]; then vars="$(cat "$vars_src")"; else vars="$vars_src"; fi
+
+payload="$(jq -n --arg q "$query" --argjson v "$vars" '{query: $q, variables: $v}')"
+
+# Pass the token via a header file descriptor so it never shows up in `ps`.
+raw="$(curl -sS -X POST "${JF_URL%/}/onemodel/api/v1/graphql" \
+  -H @<(printf 'Authorization: Bearer %s\n' "$JF_ACCESS_TOKEN") \
+  -H 'Content-Type: application/json' \
+  --data-binary "$payload" \
+  -w $'\n%{http_code}')"
+status="${raw##*$'\n'}"
+response="${raw%$'\n'*}"
+
+if [[ "$status" != "200" ]]; then
+  echo "HTTP $status from OneModel (check JF_URL and that the token is valid with audience *@*):" >&2
+  echo "$response" >&2
+  exit 1
+fi
+
+if jq -e '.errors | length > 0' <<<"$response" >/dev/null 2>&1; then
+  jq '.errors' <<<"$response" >&2
+  jq 'if .data then .data else empty end' <<<"$response"
+  exit 1
+fi
+jq '.data' <<<"$response"

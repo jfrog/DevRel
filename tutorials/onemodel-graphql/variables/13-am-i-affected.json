@@ -1,0 +1,7 @@
+{
+  "cve": "CVE-2021-23337",
+  "candidates": [
+    { "name": "lodash", "type": "npm", "version": "4.17.20" },
+    { "name": "lodash", "type": "npm", "version": "4.17.21" }
+  ]
+}

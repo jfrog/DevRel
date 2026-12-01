@@ -1,0 +1,15 @@
+# Clean-up candidates: packages not modified since a given date.
+# Domain: storedPackages (Artifactory metadata)
+query ($before: Date!, $first: Int = 50, $after: Cursor) {
+  storedPackages {
+    searchPackages(
+      first: $first
+      after: $after
+      where: { modifiedAtLTE: $before }
+      orderBy: { field: MODIFIED, direction: ASC }
+    ) {
+      pageInfo { hasNextPage endCursor }
+      edges { node { name type latestVersionName versionsCount modifiedAt } }
+    }
+  }
+}

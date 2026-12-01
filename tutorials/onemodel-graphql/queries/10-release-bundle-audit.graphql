@@ -1,0 +1,37 @@
+# Audit pack: a Release Bundle v2 version with every artifact (and its properties),
+# the builds it came from, and the evidence on the bundle, artifacts and builds.
+# Domains: releaseBundleVersion + evidence (federated)
+query ($name: String!, $version: String!, $projectKey: String, $first: Int = 100, $after: Cursor) {
+  releaseBundleVersion {
+    getVersion(name: $name, version: $version, projectKey: $projectKey) {
+      createdBy
+      createdAt
+      evidenceConnection(first: 50) {
+        totalCount
+        edges { node { predicateSlug verified createdAt } }
+      }
+      fromBuilds {
+        name
+        number
+        startedAt
+        evidenceConnection(first: 20) { edges { node { predicateSlug verified } } }
+      }
+      artifactsConnection(first: $first, after: $after) {
+        totalCount
+        pageInfo { hasNextPage endCursor }
+        edges {
+          node {
+            path
+            name
+            sha256
+            packageType
+            packageName
+            packageVersion
+            properties { key values }
+            evidenceConnection(first: 10) { edges { node { predicateSlug verified } } }
+          }
+        }
+      }
+    }
+  }
+}

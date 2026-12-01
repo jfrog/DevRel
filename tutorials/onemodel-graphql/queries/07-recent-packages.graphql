@@ -1,0 +1,24 @@
+# What landed recently? Stored packages of the given types, newest first,
+# with where each latest version lives.
+# Domain: storedPackages (Artifactory metadata)
+query ($types: [String!]!, $first: Int = 20, $after: Cursor) {
+  storedPackages {
+    searchPackages(
+      first: $first
+      after: $after
+      where: { typeIn: $types }
+      orderBy: { field: MODIFIED, direction: DESC }
+    ) {
+      pageInfo { hasNextPage endCursor }
+      edges {
+        node {
+          name
+          type
+          latestVersionName
+          versionsCount
+          modifiedAt
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Blast radius: "Which applications are bound to this package (version)?"
+# Omit "version" in a binding to match any version. Up to 50 bindings per call.
+# Domain: applications (AppTrust)
+query ($packages: [ApplicationPackageVersionBindingInput!]!, $limitPerPackage: Int = 25) {
+  applications {
+    getApplicationsByPackageVersionBindings(packages: $packages, limitPerPackage: $limitPerPackage) {
+      package { type name version }
+      applications { key displayName criticality owners { name } }
+    }
+  }
+}

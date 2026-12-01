@@ -1,0 +1,9 @@
+# Smoke test + discovery: list every top-level domain in the OneModel graph.
+# Introspection is on by default and respects your token's permissions.
+query {
+  __schema {
+    queryType {
+      fields { name description }
+    }
+  }
+}

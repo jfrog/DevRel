@@ -1,0 +1,33 @@
+# "Am I affected?" - given a CVE and the package versions you actually store
+# (from 09-package-version-locations), return the ones the CVE affects, with fixes.
+# The Catalog keeps one record per ecosystem (npm, debian, redhat...), so ask for
+# several records and read the ones with matches.
+# Domain: publicSecurityInfo (JFrog Catalog)
+query ($cve: String!, $candidates: [PublicPackageWithVersionInput!]!) {
+  publicSecurityInfo {
+    searchVulnerabilities(first: 20, where: { name: $cve }) {
+      edges {
+        node {
+          name
+          ecosystem
+          severity
+          cvss { preferredBaseScore }
+          knownExploit { addedAt }
+          publicPackageInfo {
+            vulnerablePublicPackagesConnection(
+              first: 100
+              where: { hasPublicPackageVersionWith: [{ publicPackageVersionIn: $candidates }] }
+            ) {
+              edges {
+                node {
+                  publicPackageVersion { version publicPackage { name type } }
+                  fixVersionsConnection(first: 3) { edges { node { version } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

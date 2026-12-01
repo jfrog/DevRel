@@ -1,0 +1,29 @@
+# "What do I own?" - AppTrust applications owned by a user or group,
+# with the most recent version and the stage it reached.
+# Domain: applications (AppTrust)
+query ($owner: String!, $first: Int = 25, $after: Cursor) {
+  applications {
+    searchApplications(
+      first: $first
+      after: $after
+      where: { hasOwnersWith: { name: $owner } }
+      orderBy: { field: NAME, direction: ASC }
+    ) {
+      totalCount
+      pageInfo { hasNextPage endCursor }
+      edges {
+        node {
+          key
+          displayName
+          projectKey
+          criticality
+          maturityLevel
+          owners { name type }
+          versionsConnection(first: 1) {
+            edges { node { version releaseStatus currentStageName createdAt } }
+          }
+        }
+      }
+    }
+  }
+}
